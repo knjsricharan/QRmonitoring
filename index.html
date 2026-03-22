@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hackathon Scanner Portal</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #1e3c72, #2a5298);
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --btn-blue: #007bff;
+            --btn-blue-hover: #0056b3;
+            --btn-red: #dc3545;
+            --btn-red-hover: #c82333;
+            --btn-green: #28a745;
+            --btn-green-hover: #218838;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            --border-radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 24px;
+            width: 100%;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--text-main);
+            font-size: 22px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--btn-blue);
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            touch-action: manipulation;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-blue {
+            background: var(--btn-blue);
+        }
+
+        .btn-blue:hover {
+            background: var(--btn-blue-hover);
+        }
+
+        .btn-red {
+            background: var(--btn-red);
+        }
+
+        .btn-red:hover {
+            background: var(--btn-red-hover);
+        }
+
+        .btn-green {
+            background: var(--btn-green);
+        }
+
+        .btn-green:hover {
+            background: var(--btn-green-hover);
+        }
+
+        #reader {
+            width: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #eee;
+        }
+
+        #reader video {
+            object-fit: cover;
+        }
+
+        .participant-info {
+            margin-top: 20px;
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+
+        .participant-info p {
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        .participant-info p:last-child {
+            margin-bottom: 0;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            font-size: 15px;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-radius: 4px;
+        }
+
+        .empty-dashboard {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 20px;
+            font-style: italic;
+        }
+
+        #notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 500;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            text-align: center;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        #notification.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="notification"></div>
+
+    <div class="container">
+        <!-- VOLUNTEER LOGIN PANEL -->
+        <div id="login-panel" class="card">
+            <h2>Volunteer Login</h2>
+            <form id="login-form">
+                <input type="text" id="username" placeholder="Username" required autocomplete="off">
+                <input type="password" id="password" placeholder="Password" required>
+                <button type="submit" class="btn-blue">Login</button>
+            </form>
+        </div>
+
+        <!-- QR SCANNER PANEL -->
+        <div id="scanner-panel" class="card hidden">
+            <h2>QR Scanner</h2>
+            <div id="reader"></div>
+
+            <div id="participant-panel" class="hidden">
+                <div class="participant-info">
+                    <p><strong>Name:</strong> <span id="p-name"></span></p>
+                    <p><strong>Team:</strong> <span id="p-team"></span></p>
+                </div>
+                <div class="action-buttons">
+                    <button id="btn-out" class="btn-red">OUT</button>
+                    <button id="btn-in" class="btn-green">IN</button>
+                </div>
+            </div>
+            <div id="scanning-status"
+                style="text-align: center; margin-top: 15px; font-size: 15px; color: var(--text-muted); font-weight: 500;">
+                Scanning for QR codes...
+            </div>
+        </div>
+
+        <!-- LIVE DASHBOARD PANEL -->
+        <div id="dashboard-panel" class="card hidden">
+            <h2>Currently Outside</h2>
+            <div id="dashboard-content">
+                <div class="empty-dashboard">Loading dashboard...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- html5-qrcode library -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbzLgUq3XCBsmph4pmKTCBIJyO2EGbNACykcn5wRNgXOve9SNKpY9X9KPwycGPZiSLxO/exec";
+
+        const USERS = {
+            "Babbage":"hack24",
+            "Codd":"hack24",
+            "Panini":"hack24",
+            "Turing":"hack24",
+            "Lee":"hack24"
+        };
+
+        let html5QrCode;
+        let isScannerPaused = false;
+        let lastScanTime = 0;
+        let currentParticipant = null;
+        let dashboardInterval;
+
+        const notificationEl = document.getElementById('notification');
+        const loginPanel = document.getElementById('login-panel');
+        const scannerPanel = document.getElementById('scanner-panel');
+        const dashboardPanel = document.getElementById('dashboard-panel');
+        const loginForm = document.getElementById('login-form');
+        const participantPanel = document.getElementById('participant-panel');
+        const scanningStatus = document.getElementById('scanning-status');
+        const pName = document.getElementById('p-name');
+        const pTeam = document.getElementById('p-team');
+        const btnOut = document.getElementById('btn-out');
+        const btnIn = document.getElementById('btn-in');
+        const dashboardContent = document.getElementById('dashboard-content');
+
+        let notifTimeout;
+        function showNotification(msg) {
+            notificationEl.textContent = msg;
+            notificationEl.classList.add('show');
+            clearTimeout(notifTimeout);
+            notifTimeout = setTimeout(() => {
+                notificationEl.classList.remove('show');
+            }, 3000);
+        }
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const usernameInput = document.getElementById('username').value.trim();
+            const passwordInput = document.getElementById('password').value;
+
+            if (!usernameInput || !passwordInput) return;
+
+            const btn = loginForm.querySelector('button');
+            const originalText = btn.textContent;
+            btn.textContent = "Logging in...";
+            btn.disabled = true;
+
+            setTimeout(() => {
+                if (USERS[usernameInput] && USERS[usernameInput] === passwordInput) {
+                    loginPanel.classList.add('hidden');
+                    scannerPanel.classList.remove('hidden');
+                    dashboardPanel.classList.remove('hidden');
+                    showNotification("Login successful");
+                    startScanner();
+                    startDashboard();
+                } else {
+                    showNotification("Invalid volunteer login");
+                }
+
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }, 500);
+        });
+
+        function startScanner() {
+            html5QrCode = new Html5Qrcode("reader");
+            const config = {
+                fps: 10,
+                qrbox: 250
+            };
+
+            html5QrCode.start(
+                { facingMode: "environment" },
+                config,
+                onScanSuccess,
+                onScanFailure
+            ).catch(err => {
+                console.error("Scanner error", err);
+                showNotification("Error starting camera");
+            });
+        }
+
+        function onScanSuccess(decodedText) {
+            const now = Date.now();
+
+            if (isScannerPaused || now - lastScanTime < 2000) {
+                return;
+            }
+
+            const parts = decodedText.split('|');
+            if (parts.length !== 3) {
+                lastScanTime = now;
+                showNotification("QR format error");
+                return;
+            }
+
+            lastScanTime = now;
+
+            const [id, name, team] = parts;
+            currentParticipant = { id, name, team };
+
+            showNotification("QR scanned");
+            pName.textContent = escapeHtml(name);
+            pTeam.textContent = escapeHtml(team);
+
+            participantPanel.classList.remove('hidden');
+            scanningStatus.classList.add('hidden');
+
+            isScannerPaused = true;
+            try {
+                if (html5QrCode.getState() === 2) { // 2 = SCANNING
+                    html5QrCode.pause();
+                }
+            } catch (e) {
+                // Older API versions might not support getState/pause
+            } // Using fallback logic anyway
+
+            setTimeout(() => {
+                showNotification("Choose IN or OUT");
+            }, 100);
+        }
+
+        function onScanFailure(error) {
+            // silent failure (happens constantly until QR is found)
+        }
+
+        function resumeScanner() {
+            participantPanel.classList.add('hidden');
+            scanningStatus.classList.remove('hidden');
+            currentParticipant = null;
+            isScannerPaused = false;
+            try {
+                if (html5QrCode.getState() === 3) { // 3 = PAUSED
+                    html5QrCode.resume();
+                }
+            } catch (e) { }
+        }
+
+        async function logAttendance(action) {
+            if (!currentParticipant) {
+                showNotification("Attempt to press IN/OUT without scan");
+                return;
+            }
+
+            const { id, name, team } = currentParticipant;
+
+            // disable buttons temporarily
+            btnOut.disabled = true;
+            btnIn.disabled = true;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        type: "attendance",
+                        id: id,
+                        name: name,
+                        team: team,
+                        action: action
+                    })
+                });
+
+                if (!response.ok) throw new Error('Server error');
+
+                const responseText = await response.text();
+
+                if (responseText.includes("Logged")) {
+                    showNotification(`${name} marked ${action}`);
+                    resumeScanner();
+                    fetchDashboard();
+                } else {
+                    showNotification("Failed to log. Try again.");
+                }
+            } catch (error) {
+                console.error(error);
+                showNotification("Network error contacting server");
+            } finally {
+                btnOut.disabled = false;
+                btnIn.disabled = false;
+            }
+        }
+
+        btnOut.addEventListener('click', () => logAttendance('OUT'));
+        btnIn.addEventListener('click', () => logAttendance('IN'));
+
+        function startDashboard() {
+            fetchDashboard();
+            dashboardInterval = setInterval(fetchDashboard, 5000);
+        }
+
+        async function fetchDashboard() {
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'GET'
+                });
+
+                if (!response.ok) throw new Error("Server error");
+
+                const data = await response.json();
+                renderDashboard(data);
+            } catch (error) {
+                console.error("Dashboard error:", error);
+                if (!dashboardContent.innerHTML.includes('table')) {
+                    dashboardContent.innerHTML = '<div class="empty-dashboard" style="color:var(--btn-red);">Network failure</div>';
+                }
+            }
+        }
+
+        function renderDashboard(data) {
+            if (!Array.isArray(data) || data.length === 0) {
+                dashboardContent.innerHTML = '<div class="empty-dashboard">No participants currently outside</div>';
+                return;
+            }
+
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Team</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            data.forEach(p => {
+                html += `
+                    <tr>
+                        <td>${escapeHtml(p.name)}</td>
+                        <td>${escapeHtml(p.team)}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            dashboardContent.innerHTML = html;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g,
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag)
+            );
+        }
+
+    </script>
+</body>
+
+</html>
